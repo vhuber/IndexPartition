@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Partitions</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/icon.svg" alt="" width="28" height="28">
+      <span>Partitions</span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#/" data-tab="library">Bibliothèque</a>
+      <a href="#/messes" data-tab="setlists">Dossiers de messe</a>
+    </nav>
+    <div class="index-state">
+      <span class="pill" id="index-pill" title="État de l'indexation"></span>
+      <button type="button" class="btn ghost small" id="rescan" title="Relancer l'indexation du dossier">Réindexer</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="banner" id="auth-warning" hidden>
+      Aucune authentification n'est configurée. N'exposez pas ce service hors de votre réseau local
+      sans définir <code>PARTITIONS_PASSWORD</code>.
+    </div>
+
+    <!-- ============================================================ Bibliothèque -->
+    <section id="view-library" class="view">
+      <form class="searchbar card" id="search-form" role="search" autocomplete="off">
+        <input type="search" id="q" placeholder="Rechercher : titre, incipit, texte, compositeur… (« expression exacte »)" spellcheck="false" aria-label="Recherche">
+        <div class="filters">
+          <select id="f-piece_type" aria-label="Type"><option value="">Tous les types</option></select>
+          <select id="f-season" aria-label="Temps liturgique"><option value="">Tous les temps</option></select>
+          <select id="f-language" aria-label="Langue"><option value="">Toutes les langues</option></select>
+          <select id="f-source" aria-label="Source"><option value="">Toutes les sources</option></select>
+          <label class="check"><input type="checkbox" id="f-untagged"> À cataloguer</label>
+          <label class="check"><input type="checkbox" id="f-missing"> Inclure les absents</label>
+        </div>
+      </form>
+      <div class="result-meta" id="result-meta"></div>
+      <div class="grid" id="results"></div>
+      <div class="more"><button type="button" class="btn ghost" id="more" hidden>Afficher plus</button></div>
+    </section>
+
+    <!-- ============================================================ Dossiers de messe -->
+    <section id="view-setlists" class="view" hidden>
+      <div class="setlists-layout">
+        <aside class="card setlist-side">
+          <form id="new-setlist" class="stack" autocomplete="off">
+            <div class="label">Nouveau dossier</div>
+            <input type="text" id="new-title" placeholder="Ex. 3e dimanche de l'Avent" required maxlength="200">
+            <input type="date" id="new-date">
+            <button class="btn primary" type="submit">Créer</button>
+          </form>
+          <ul class="setlist-list" id="setlist-list"></ul>
+        </aside>
+
+        <div class="card setlist-editor" id="setlist-editor" hidden>
+          <div class="row">
+            <input type="text" id="sl-title" class="grow title-input" maxlength="200" aria-label="Titre">
+            <input type="date" id="sl-date" aria-label="Date">
+          </div>
+          <textarea id="sl-notes" rows="2" placeholder="Notes (célébrant, tons, reprises…)" maxlength="4000"></textarea>
+          <ol class="items" id="sl-items"></ol>
+          <p class="hint" id="sl-empty">Ajoutez des pièces depuis la bibliothèque (bouton « Ajouter au dossier » dans la fiche).</p>
+          <div class="actions">
+            <button type="button" class="btn" id="sl-sort" title="Classer selon l'ordre de la messe">Ordre liturgique</button>
+            <button type="button" class="btn primary" id="sl-save">Enregistrer</button>
+            <span class="grow"></span>
+            <a class="btn" id="sl-pdf" href="#">PDF fusionné</a>
+            <button type="button" class="btn" id="sl-export" hidden>Copier vers le NAS</button>
+            <button type="button" class="btn danger ghost" id="sl-delete">Supprimer</button>
+          </div>
+          <div class="status-line" id="sl-status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================ Fiche document -->
+  <dialog id="doc-dialog" aria-labelledby="doc-title">
+    <div class="dialog-head">
+      <h2 id="doc-title"></h2>
+      <button type="button" class="btn ghost small" id="doc-close" aria-label="Fermer">✕</button>
+    </div>
+    <div class="doc-layout">
+      <div class="viewer">
+        <div class="viewer-tools">
+          <button type="button" class="btn small" id="pg-prev" aria-label="Page précédente">‹</button>
+          <label class="pg">Page <input type="number" id="pg-num" min="1" value="1"> / <span id="pg-count"></span></label>
+          <button type="button" class="btn small" id="pg-next" aria-label="Page suivante">›</button>
+          <select id="pg-zoom" aria-label="Taille">
+            <option value="900">Normal</option>
+            <option value="1400">Grand</option>
+            <option value="2000">Très grand</option>
+          </select>
+          <span class="grow"></span>
+          <a class="btn small" id="open-pdf" target="_blank" rel="noopener">Ouvrir</a>
+          <a class="btn small" id="dl-file">Télécharger</a>
+          <a class="btn small" id="dl-page">Cette page</a>
+        </div>
+        <div class="page-frame"><img id="pg-img" alt="Aperçu de la page"></div>
+        <details class="page-text"><summary>Texte de la page <span class="hint" id="pg-ocr"></span></summary><pre id="pg-text"></pre></details>
+      </div>
+
+      <div class="side">
+        <form id="meta-form" class="meta" autocomplete="off">
+          <label>Titre <input name="title" maxlength="200"></label>
+          <label>Incipit <input name="incipit" maxlength="500"></label>
+          <label>Compositeur <input name="composer" maxlength="200" list="dl-composer"></label>
+          <div class="two">
+            <label>Type <input name="piece_type" maxlength="200" list="dl-piece_type"></label>
+            <label>Temps liturgique <input name="season" maxlength="200" list="dl-season"></label>
+          </div>
+          <div class="two">
+            <label>Langue <input name="language" maxlength="200" list="dl-language"></label>
+            <label>Cote / n° <input name="ref" maxlength="200"></label>
+          </div>
+          <label>Source <input name="source" maxlength="200" list="dl-source"></label>
+          <label>Notes <textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+          <div class="actions">
+            <button class="btn primary" type="submit">Enregistrer</button>
+            <span class="status-line" id="meta-status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <form id="add-form" class="add card-inner" autocomplete="off">
+          <div class="label">Ajouter au dossier de messe</div>
+          <select id="add-setlist" aria-label="Dossier" required></select>
+          <label>Libellé <input id="add-label" maxlength="200" list="dl-piece_type" placeholder="Ex. Introït"></label>
+          <div class="pages">
+            <span>Pages</span>
+            <input type="number" id="add-from" min="1" placeholder="1" aria-label="Première page"> –
+            <input type="number" id="add-to" min="1" placeholder="fin" aria-label="Dernière page">
+            <button type="button" class="btn small ghost" id="add-current">Page affichée</button>
+          </div>
+          <div class="actions">
+            <button class="btn primary" type="submit">Ajouter</button>
+            <span class="status-line" id="add-status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <dl class="file-info" id="file-info"></dl>
+      </div>
+    </div>
+  </dialog>
+
+  <datalist id="dl-piece_type"></datalist>
+  <datalist id="dl-season"></datalist>
+  <datalist id="dl-language"></datalist>
+  <datalist id="dl-source"></datalist>
+  <datalist id="dl-composer"></datalist>
+</body>
+</html>
