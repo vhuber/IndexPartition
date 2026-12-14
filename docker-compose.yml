@@ -1,0 +1,26 @@
+services:
+  partitions:
+    build: .
+    image: partitions:latest
+    container_name: partitions
+    restart: unless-stopped
+    # UID:GID propriétaire de ./data et du dossier d'export sur l'hôte.
+    user: "1000:1000"
+    ports:
+      # Mettre "127.0.0.1:8090:8000" si un reverse proxy est en façade.
+      - "8090:8000"
+    environment:
+      PARTITIONS_PASSWORD: ${PARTITIONS_PASSWORD:-}
+      PARTITIONS_USER: ${PARTITIONS_USER:-admin}
+      PARTITIONS_EXPORT_DIR: /export
+      TZ: Europe/Paris
+    volumes:
+      - ./data:/data
+      - /chemin/vers/partitions:/library:ro
+      - /chemin/vers/messes:/export
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

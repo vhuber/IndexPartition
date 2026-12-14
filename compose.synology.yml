@@ -1,0 +1,33 @@
+# Projet Container Manager (Synology DSM 7.2+).
+# Copier le dépôt dans /volume1/docker/partitions, puis créer un projet pointant sur ce dossier
+# avec ce fichier (renommé en compose.yaml). Voir README, section « Synology ».
+services:
+  partitions:
+    build: .
+    image: partitions:latest
+    container_name: partitions
+    restart: unless-stopped
+    # UID:GID d'un utilisateur DSM ayant : lecture sur les partitions, écriture sur data et le dossier
+    # d'export (commande `id <utilisateur>` en SSH ; groupe « users » = 100).
+    user: "1026:100"
+    ports:
+      - "8090:8000"
+    environment:
+      PARTITIONS_USER: admin
+      PARTITIONS_PASSWORD: "changez-moi"
+      PARTITIONS_EXPORT_DIR: /export
+      PARTITIONS_SCAN_INTERVAL: "300"
+      PARTITIONS_OCR: "true"
+      TZ: Europe/Paris
+    volumes:
+      - /volume1/docker/partitions/data:/data
+      # Partitions : lecture seule pour l'application.
+      - /volume1/Partitions:/library:ro
+      # Dossiers de messe exportés (facultatif : retirer cette ligne et PARTITIONS_EXPORT_DIR).
+      - /volume1/Partitions-Messes:/export
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

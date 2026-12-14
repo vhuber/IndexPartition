@@ -1,0 +1,5 @@
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+pymupdf==2.2
+pillow==13.0.0
+pytesseract==0.3.13
