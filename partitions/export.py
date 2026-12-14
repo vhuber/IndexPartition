@@ -52,6 +52,7 @@ def merged_pdf(settings: Settings, setlist: dict) -> bytes:
     out.set_metadata({"title": setlist["title"], "creator": "Partitions"})
     data = out.tobytes(garbage=3, deflate=True)
     out.close()
+    files.release_mupdf_cache()
     return data
 
 

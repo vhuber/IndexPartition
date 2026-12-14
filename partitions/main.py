@@ -243,6 +243,7 @@ def create_app(settings: Settings | None = None, start_indexer: bool = True) -> 
                 data = files.render_png(pdf, page - 1, width)
             finally:
                 pdf.close()
+                files.release_mupdf_cache()
             cache_dir.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=cache_dir, suffix=".tmp")
             with os.fdopen(fd, "wb") as f:

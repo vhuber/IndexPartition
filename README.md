@@ -81,6 +81,7 @@ Limites connues :
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt     # tesseract-ocr (+ lat, fra) facultatif pour le test OCR
 pytest
+python scripts/mesure_memoire.py --docs 1000   # RSS pendant l'indexation de PDF synthétiques
 PARTITIONS_LIBRARY_DIR=./exemples PARTITIONS_DATA_DIR=./data PARTITIONS_EXPORT_DIR=./export \
   python -m partitions.main             # http://localhost:8000
 ```

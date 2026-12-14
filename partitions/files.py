@@ -24,6 +24,15 @@ MIN_TEXT_CHARS = 20  # en dessous, une page est considérée sans couche texte
 pymupdf.TOOLS.mupdf_display_errors(False)
 
 
+def release_mupdf_cache() -> None:
+    """Vide le cache interne de MuPDF (images décodées, polices, objets).
+
+    Mesuré : sans cela, chaque document rendu laisse ~1 Mo dans ce cache, sans plafond,
+    même après doc.close() (≈ +1,8 Go pour 1 800 PDF). À appeler après chaque document.
+    """
+    pymupdf.TOOLS.store_shrink(100)
+
+
 class PathError(ValueError):
     pass
 
@@ -133,6 +142,7 @@ def extract(path: Path, kind: str, ocr: bool, ocr_lang: str, ocr_max_pages: int)
         return Extraction(pages=pages, thumbnail=thumb)
     finally:
         doc.close()
+        release_mupdf_cache()
 
 
 def render_png(doc: pymupdf.Document, index: int, width: int) -> bytes:
@@ -154,6 +164,7 @@ def extract_pages_pdf(path: Path, kind: str, first: int, last: int) -> bytes:
         return data
     finally:
         src.close()
+        release_mupdf_cache()
 
 
 def clamp_range(first: int | None, last: int | None, count: int) -> tuple[int, int]:
